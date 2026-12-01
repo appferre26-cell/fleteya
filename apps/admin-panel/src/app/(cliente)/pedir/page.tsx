@@ -1,13 +1,12 @@
 import { db } from "@/lib/db";
-import { capacidadMaximaKg, obtenerConfig, zonaDe } from "@/lib/config";
+import { obtenerConfig, zonaDe } from "@/lib/config";
 import { FormPedido } from "./FormPedido";
 
 export default async function Pedir({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
   const { f } = await searchParams;
-  const [cfg, materiales, maxKg, qr] = await Promise.all([
+  const [cfg, materiales, qr] = await Promise.all([
     obtenerConfig(),
     db.material.findMany({ where: { activo: true }, orderBy: [{ orden: "asc" }, { nombre: "asc" }] }),
-    capacidadMaximaKg(),
     f ? db.puntoQR.findFirst({ where: { codigo: f.toUpperCase(), activo: true } }) : null,
   ]);
 
@@ -19,7 +18,7 @@ export default async function Pedir({ searchParams }: { searchParams: Promise<{ 
         tarifa={{ precioTonelada: cfg.precioTonelada, tarifaMinima: cfg.tarifaMinima, kmIncluidos: cfg.kmIncluidos, recargoKmPct: cfg.recargoKmPct }}
         zona={zonaDe(cfg)}
         materiales={materiales.map((m) => ({ id: m.id, nombre: m.nombre, unidad: m.unidad, pesoKg: Number(m.pesoKg) }))}
-        maxKg={maxKg}
+        maxKg={null}
         contraoferta={cfg.contraofertaEnRango}
         qr={qr ? { codigo: qr.codigo, nombre: qr.nombre, direccion: qr.direccion, lat: qr.lat, lng: qr.lng } : null}
       />

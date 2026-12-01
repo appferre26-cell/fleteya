@@ -2,9 +2,9 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { capacidadMaximaKg, obtenerConfig, zonaDe } from "@/lib/config";
+import { obtenerConfig, zonaDe } from "@/lib/config";
 import { dentroDeZona } from "@/lib/zona";
-import { centavos, distanciaKm, kg, pisoOferta, precioViaje } from "@/lib/tarifa";
+import { centavos, distanciaKm, pisoOferta, precioViaje } from "@/lib/tarifa";
 import { RANGOS, toneladasDeRango, type IdRango } from "@/lib/rangos";
 import { normalizarTelefono, type ErroresCampos } from "@/lib/validacion";
 import { asignar, ErrorViaje, reembolsarComision } from "@/lib/viajes-motorista";
@@ -105,11 +105,8 @@ export async function solicitarViaje(datosJson: string): Promise<EstadoPedido> {
   const pesoKg = d.rango
     ? toneladasDeRango(d.rango.id, d.rango.ton) * 1000
     : centavos(items.reduce((s, i) => s + i.cantidad * i.pesoUnitKg, 0));
-  const maxKg = await capacidadMaximaKg();
-  if (maxKg !== null && pesoKg > maxKg) {
-    if (d.rango) return { errores: { items: `Ahora mismo el vehículo más grande disponible lleva ${kg(maxKg)}. Elige un rango menor o divide la carga en dos pedidos.` } };
-    return { errores: { items: `Son ${kg(pesoKg)} y el vehículo más grande disponible lleva ${kg(maxKg)}. Divide la carga en dos pedidos.` } };
-  }
+  // El cliente decide cuánto peso llevar; el peso que puede cargar cada motorista
+  // se filtra aparte en el lado del motorista. No se limita el pedido por la flota activa.
 
   // Parte 6: celular bloqueado por el propietario (no se dice el motivo al cliente)
   if (await clienteBloqueado(d.telefono)) {
